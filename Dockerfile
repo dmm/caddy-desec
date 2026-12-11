@@ -6,6 +6,8 @@ ARG BUILDPLATFORM
 ARG TARGETOS
 ARG TARGETARCH
 
+# Fetch latest with:
+# curl -s https://proxy.golang.org/github.com/caddy-dns/desec/@latest
 ARG DESEC_VERSION="v1.1.0"
 
 # XCADDY_SETCAP=0 avoids attaching security.capability xattrs to
