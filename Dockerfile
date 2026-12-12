@@ -10,6 +10,12 @@ ARG TARGETARCH
 # curl -s https://proxy.golang.org/github.com/caddy-dns/desec/@latest
 ARG DESEC_VERSION="v1.1.0"
 
+# Install runtime data files (CA certs for ACME/deSEC, MIME types for file_server)
+# and create the directory layout expected by Caddy.
+RUN apk add --no-cache --upgrade ca-certificates mailcap && \
+    mkdir -p /rootfs/config/caddy /rootfs/data/caddy /rootfs/etc/caddy /rootfs/srv /rootfs/tmp && \
+    chmod 1777 /rootfs/tmp
+
 # XCADDY_SETCAP=0 avoids attaching security.capability xattrs to
 # /usr/bin/caddy, which is unnecessary in rootless Podman.
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -28,6 +34,22 @@ RUN if [ "${TARGETOS}/${TARGETARCH}" = "${BUILDPLATFORM}" ] || [ -z "${TARGETARC
       /usr/bin/caddy list-modules | grep -Fx 'dns.providers.desec'; \
     fi
 
-FROM docker.io/library/caddy:2.11.9-alpine
+FROM scratch
 
+COPY --from=builder /rootfs /
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=builder /etc/mime.types /etc/mime.types
 COPY --from=builder --chmod=0755 /usr/bin/caddy /usr/bin/caddy
+
+ENV PATH=/usr/bin
+ENV XDG_CONFIG_HOME=/config
+ENV XDG_DATA_HOME=/data
+
+EXPOSE 80
+EXPOSE 443
+EXPOSE 443/udp
+EXPOSE 2019
+
+WORKDIR /srv
+
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

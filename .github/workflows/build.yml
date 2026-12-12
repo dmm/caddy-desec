@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           image_name="${REGISTRY}/${GITHUB_REPOSITORY,,}"
-          caddy_version="$(sed -nE 's/^FROM[[:space:]]+docker\.io\/library\/caddy:([0-9]+\.[0-9]+\.[0-9]+)-alpine.*/\1/p' Dockerfile | head -n1)"
+          caddy_version="$(sed -nE 's/^FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?docker\.io\/library\/caddy:([0-9]+\.[0-9]+\.[0-9]+)-builder-alpine.*/\2/p' Dockerfile | head -n1)"
           if [ -z "${caddy_version}" ]; then
             echo "::error::Could not parse Caddy version from Dockerfile"
             exit 1
